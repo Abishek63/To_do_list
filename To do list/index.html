@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Productivity App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f3f4f6;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+            --completed-bg: #f9fafb;
+            --danger-color: #ef4444;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #818cf8;
+            --primary-hover: #6366f1;
+            --bg-primary: #1f2937;
+            --bg-secondary: #111827;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border-color: #374151;
+            --completed-bg: #374151;
+            --danger-color: #f87171;
+        }
+
+        * {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .container {
+            background-color: var(--bg-primary);
+            border-color: var(--border-color);
+        }
+
+        .task-item {
+            background-color: var(--bg-primary);
+            border-color: var(--border-color);
+            animation: slideIn 0.3s ease;
+        }
+
+        .task-item.completed {
+            background-color: var(--completed-bg);
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: strike-through;
+            color: var(--text-secondary);
+        }
+
+        .filter-btn {
+            background-color: var(--bg-secondary);
+            color: var(--text-secondary);
+            border-color: var(--border-color);
+        }
+
+        .filter-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .filter-btn:hover:not(.active) {
+            background-color: var(--border-color);
+        }
+
+        .input-field {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .input-field:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .theme-toggle {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .stats-card {
+            background-color: var(--bg-secondary);
+            border-color: var(--border-color);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+        }
+
+        .task-item.removing {
+            animation: fadeOut 0.3s ease forwards;
+        }
+
+        .edit-input {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            border-color: var(--primary-color);
+        }
+
+        .empty-state {
+            color: var(--text-secondary);
+        }
+
+        .checkbox-custom {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .checkbox-custom:checked {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .checkbox-custom:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 14px;
+        }
+
+        .priority-badge {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .priority-high {
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+
+        .priority-medium {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+
+        .priority-low {
+            background-color: #dbeafe;
+            color: #2563eb;
+        }
+
+        [data-theme="dark"] .priority-high {
+            background-color: #7f1d1d;
+            color: #fca5a5;
+        }
+
+        [data-theme="dark"] .priority-medium {
+            background-color: #78350f;
+            color: #fcd34d;
+        }
+
+        [data-theme="dark"] .priority-low {
+            background-color: #1e3a8a;
+            color: #93c5fd;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="container rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-3xl font-bold flex items-center gap-3">
+                        <i class="fas fa-tasks text-indigo-500"></i>
+                        TaskFlow
+                    </h1>
+                    <p class="text-sm mt-1" style="color: var(--text-secondary);">Stay organized, stay productive</p>
+                </div>
+                <button id="themeToggle" class="theme-toggle p-3 rounded-lg hover:shadow-md transition-all">
+                    <i class="fas fa-moon" id="themeIcon"></i>
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="stats-card p-3 rounded-lg text-center">
+                    <div class="text-2xl font-bold" id="totalTasks">0</div>
+                    <div class="text-xs" style="color: var(--text-secondary);">Total Tasks</div>
+                </div>
+                <div class="stats-card p-3 rounded-lg text-center">
+                    <div class="text-2xl font-bold text-green-500" id="completedTasks">0</div>
+                    <div class="text-xs" style="color: var(--text-secondary);">Completed</div>
+                </div>
+                <div class="stats-card p-3 rounded-lg text-center">
+                    <div class="text-2xl font-bold text-orange-500" id="pendingTasks">0</div>
+                    <div class="text-xs" style="color: var(--text-secondary);">Pending</div>
+                </div>
+            </div>
+
+            <!-- Add Task Form -->
+            <form id="taskForm" class="flex gap-2 mb-4">
+                <input 
+                    type="text" 
+                    id="taskInput" 
+                    placeholder="What needs to be done?" 
+                    class="input-field flex-1 px-4 py-3 rounded-lg border focus:ring-2"
+                    autocomplete="off"
+                >
+                <select id="prioritySelect" class="input-field px-4 py-3 rounded-lg border">
+                    <option value="low">Low Priority</option>
+                    <option value="medium" selected>Medium Priority</option>
+                    <option value="high">High Priority</option>
+                </select>
+                <button type="submit" class="btn-primary text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all">
+                    <i class="fas fa-plus mr-2"></i>Add Task
+                </button>
+            </form>
+
+            <!-- Filter Buttons -->
+            <div class="flex gap-2 flex-wrap">
+                <button class="filter-btn active px-4 py-2 rounded-lg border transition-all" data-filter="all">
+                    <i class="fas fa-list mr-2"></i>All Tasks
+                </button>
+                <button class="filter-btn px-4 py-2 rounded-lg border transition-all" data-filter="pending">
+                    <i class="fas fa-clock mr-2"></i>Pending
+                </button>
+                <button class="filter-btn px-4 py-2 rounded-lg border transition-all" data-filter="completed">
+                    <i class="fas fa-check-circle mr-2"></i>Completed
+                </button>
+            </div>
+        </header>
+
+        <!-- Tasks List -->
+        <main class="container rounded-lg shadow-lg p-6">
+            <div id="tasksList" class="space-y-2">
+                <!-- Tasks will be dynamically added here -->
+            </div>
+            <div id="emptyState" class="empty-state text-center py-12 hidden">
+                <i class="fas fa-clipboard-list text-6xl mb-4 opacity-30"></i>
+                <p class="text-lg">No tasks yet. Add your first task above!</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        class TaskManager {
+            constructor() {
+                this.tasks = this.loadTasks();
+                this.currentFilter = 'all';
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadTheme();
+                this.render();
+                this.updateStats();
+            }
+
+            setupEventListeners() {
+                // Form submission
+                document.getElementById('taskForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addTask();
+                });
+
+                // Filter buttons
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.setFilter(e.target.closest('.filter-btn').dataset.filter);
+                    });
+                });
+
+                // Theme toggle
+                document.getElementById('themeToggle').addEventListener('click', () => {
+                    this.toggleTheme();
+                });
+            }
+
+            addTask() {
+                const input = document.getElementById('taskInput');
+                const priority = document.getElementById('prioritySelect').value;
+                const text = input.value.trim();
+
+                if (!text) return;
+
+                const task = {
+                    id: Date.now(),
+                    text: text,
+                    completed: false,
+                    priority: priority,
+                    createdAt: new Date().toISOString()
+                };
+
+                this.tasks.unshift(task);
+                this.saveTasks();
+                this.render();
+                this.updateStats();
+                input.value = '';
+                input.focus();
+            }
+
+            toggleTask(id) {
+                const task = this.tasks.find(t => t.id === id);
+                if (task) {
+                    task.completed = !task.completed;
+                    this.saveTasks();
+                    this.render();
+                    this.updateStats();
+                }
+            }
+
+            editTask(id) {
+                const taskElement = document.querySelector(`[data-task-id="${id}"]`);
+                const taskTextElement = taskElement.querySelector('.task-text');
+                const currentText = this.tasks.find(t => t.id === id).text;
+
+                const editInput = document.createElement('input');
+                editInput.type = 'text';
+                editInput.value = currentText;
+                editInput.className = 'edit-input flex-1 px-3 py-1 rounded border-2';
+                editInput.style.width = '100%';
+
+                taskTextElement.replaceWith(editInput);
+                editInput.focus();
+                editInput.select();
+
+                const saveEdit = () => {
+                    const newText = editInput.value.trim();
+                    if (newText && newText !== currentText) {
+                        const task = this.tasks.find(t => t.id === id);
+                        task.text = newText;
+                        this.saveTasks();
+                    }
+                    this.render();
+                };
+
+                editInput.addEventListener('blur', saveEdit);
+                editInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        saveEdit();
+                    }
+                });
+            }
+
+            deleteTask(id) {
+                const taskElement = document.querySelector(`[data-task-id="${id}"]`);
+                taskElement.classList.add('removing');
+                
+                setTimeout(() => {
+                    this.tasks = this.tasks.filter(t => t.id !== id);
+                    this.saveTasks();
+                    this.render();
+                    this.updateStats();
+                }, 300);
+            }
+
+            setFilter(filter) {
+                this.currentFilter = filter;
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.filter === filter);
+                });
+                this.render();
+            }
+
+            getFilteredTasks() {
+                switch (this.currentFilter) {
+                    case 'completed':
+                        return this.tasks.filter(t => t.completed);
+                    case 'pending':
+                        return this.tasks.filter(t => !t.completed);
+                    default:
+                        return this.tasks;
+                }
+            }
+
+            render() {
+                const tasksList = document.getElementById('tasksList');
+                const emptyState = document.getElementById('emptyState');
+                const filteredTasks = this.getFilteredTasks();
+
+                if (filteredTasks.length === 0) {
+                    tasksList.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+                tasksList.innerHTML = filteredTasks.map(task => this.createTaskHTML(task)).join('');
+
+                // Add event listeners to new elements
+                tasksList.querySelectorAll('.task-checkbox').forEach(checkbox => {
+                    checkbox.addEventListener('change', (e) => {
+                        this.toggleTask(parseInt(e.target.dataset.id));
+                    });
+                });
+
+                tasksList.querySelectorAll('.edit-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.editTask(parseInt(e.target.dataset.id));
+                    });
+                });
+
+                tasksList.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.deleteTask(parseInt(e.target.dataset.id));
+                    });
+                });
+            }
+
+            createTaskHTML(task) {
+                const priorityClass = `priority-${task.priority}`;
+                const createdDate = new Date(task.createdAt).toLocaleDateString();
+
+                return `
+                    <div class="task-item ${task.completed ? 'completed' : ''} p-4 rounded-lg border flex items-center gap-3 group hover:shadow-md transition-all" data-task-id="${task.id}">
+                        <input 
+                            type="checkbox" 
+                            class="task-checkbox checkbox-custom" 
+                            data-id="${task.id}"
+                            ${task.completed ? 'checked' : ''}
+                        >
+                        <div class="flex-1">
+                            <div class="task-text text-lg">${this.escapeHtml(task.text)}</div>
+                            <div class="flex items-center gap-3 mt-1">
+                                <span class="priority-badge ${priorityClass}">${task.priority.toUpperCase()}</span>
+                                <span class="text-xs" style="color: var(--text-secondary);">
+                                    <i class="far fa-calendar mr-1"></i>${createdDate}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button class="edit-btn p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" data-id="${task.id}">
+                                <i class="fas fa-edit" style="color: var(--text-secondary);"></i>
+                            </button>
+                            <button class="delete-btn p-2 rounded hover:bg-red-100 dark:hover:bg-red-900 transition-colors" data-id="${task.id}">
+                                <i class="fas fa-trash" style="color: var(--danger-color);"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            updateStats() {
+                const total = this.tasks.length;
+                const completed = this.tasks.filter(t => t.completed).length;
+                const pending = total - completed;
+
+                document.getElementById('totalTasks').textContent = total;
+                document.getElementById('completedTasks').textContent = completed;
+                document.getElementById('pendingTasks').textContent = pending;
+            }
+
+            toggleTheme() {
+                const html = document.documentElement;
+                const currentTheme = html.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                
+                html.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                
+                const icon = document.getElementById('themeIcon');
+                icon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+
+            loadTheme() {
+                const savedTheme = localStorage.getItem('theme') || 'light';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                const icon = document.getElementById('themeIcon');
+                icon.className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+
+            saveTasks() {
+                localStorage.setItem('tasks', JSON.stringify(this.tasks));
+            }
+
+            loadTasks() {
+                const saved = localStorage.getItem('tasks');
+                return saved ? JSON.parse(saved) : [];
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize the app
+        const taskManager = new TaskManager();
+    </script>
+</body>
+</html
